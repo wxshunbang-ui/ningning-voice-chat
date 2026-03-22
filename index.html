@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>宁宁语音聊天 💕</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            height: 95vh;
+            max-height: 800px;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            border-radius: 28px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 20px;
+            text-align: center;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: white;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.95;
+        }
+
+        .chat-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .message {
+            margin-bottom: 12px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            padding: 10px 15px;
+            border-radius: 16px;
+            max-width: 75%;
+            word-wrap: break-word;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .message-bubble {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .controls {
+            padding: 16px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            flex-shrink: 0;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .text-input {
+            flex: 1;
+            padding: 11px 14px;
+            border: 2px solid #e9ecef;
+            border-radius: 14px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .text-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .voice-button {
+            width: 100%;
+            height: 54px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 16px rgba(245, 87, 108, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .voice-button:active {
+            transform: scale(0.98);
+        }
+
+        .voice-button.recording {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 4px 16px rgba(250, 112, 154, 0.4);
+            }
+            50% {
+                box-shadow: 0 4px 24px rgba(250, 112, 154, 0.7);
+            }
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #6c757d;
+            min-height: 16px;
+        }
+
+        .wave-icon {
+            display: inline-flex;
+            gap: 2px;
+            align-items: center;
+            height: 18px;
+        }
+
+        .wave-icon span {
+            display: inline-block;
+            width: 3px;
+            height: 100%;
+            background: white;
+            border-radius: 2px;
+            animation: wave 1s ease-in-out infinite;
+        }
+
+        .wave-icon span:nth-child(2) { animation-delay: 0.1s; }
+        .wave-icon span:nth-child(3) { animation-delay: 0.2s; }
+        .wave-icon span:nth-child(4) { animation-delay: 0.3s; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.5); }
+            50% { transform: scaleY(1); }
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 2px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="avatar">💕</div>
+            <h1>宁宁</h1>
+            <p>和宁宁语音聊天吧～</p>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="message assistant">
+                <div class="message-bubble">
+                    嗨宝宝～我是宁宁！可以打字或者按住下面的按钮跟我说话哦～💕
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="input-area">
+                <input type="text" class="text-input" id="textInput" placeholder="输入消息..." autocomplete="off">
+                <button class="send-btn" id="sendBtn">📤</button>
+            </div>
+            <button class="voice-button" id="voiceBtn">
+                <span id="btnIcon">🎤</span>
+                <span id="btnText">按住语音说话</span>
+            </button>
+            <div class="status" id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        const voiceBtn = document.getElementById('voiceBtn');
+        const chatArea = document.getElementById('chatArea');
+        const status = document.getElementById('status');
+        const btnIcon = document.getElementById('btnIcon');
+        const btnText = document.getElementById('btnText');
+        const textInput = document.getElementById('textInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        let isRecording = false;
+        let recognition = null;
+        let recognitionTimeout = null;
+
+        // 初始化语音识别
+        function initRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                status.textContent = '您的浏览器不支持语音识别';
+                return null;
+            }
+
+            const rec = new SpeechRecognition();
+            rec.lang = 'zh-CN';
+            rec.continuous = false;
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+
+            rec.onstart = () => {
+                console.log('语音识别已启动');
+                clearTimeout(recognitionTimeout);
+            };
+
+            rec.onresult = (event) => {
+                console.log('识别结果:', event.results);
+                const transcript = event.results[0][0].transcript;
+                const confidence = event.results[0][0].confidence;
+                console.log('识别文本:', transcript, '置信度:', confidence);
+                
+                if (transcript && transcript.trim()) {
+                    addMessage(transcript, 'user');
+                    getAIResponse(transcript);
+                } else {
+                    status.textContent = '没有识别到内容，请重试';
+                    setTimeout(() => status.textContent = '', 2000);
+                }
+            };
+
+            rec.onerror = (event) => {
+                console.error('语音识别错误:', event.error);
+                let errorMsg = '识别失败';
+                
+                switch(event.error) {
+                    case 'no-speech':
+                        errorMsg = '没有检测到语音，请重试';
+                        break;
+                    case 'audio-capture':
+                        errorMsg = '无法访问麦克风';
+                        break;
+                    case 'not-allowed':
+                        errorMsg = '请允许使用麦克风';
+                        break;
+                    case 'network':
+                        errorMsg = '网络错误，请检查网络';
+                        break;
+                    default:
+                        errorMsg = '识别失败: ' + event.error;
+                }
+                
+                status.textContent = errorMsg;
+                setTimeout(() => status.textContent = '', 3000);
+                resetButton();
+            };
+
+            rec.onend = () => {
+                console.log('语音识别已结束');
+                if (isRecording) {
+                    resetButton();
+                }
+            };
+
+            return rec;
+        }
+
+        recognition = initRecognition();
+
+        // 文字输入发送
+        sendBtn.addEventListener('click', sendTextMessage);
+        textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendTextMessage();
+            }
+        });
+
+        function sendTextMessage() {
+            const text = textInput.value.trim();
+            if (text) {
+                addMessage(text, 'user');
+                getAIResponse(text);
+                textInput.value = '';
+            }
+        }
+
+        // 语音按钮事件 - 使用 touchstart/touchend 优先
+        let touchStarted = false;
+
+        voiceBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchStarted = true;
+            startRecording();
+        }, { passive: false });
+
+        voiceBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (touchStarted) {
+                stopRecording();
+                touchStarted = false;
+            }
+        }, { passive: false });
+
+        voiceBtn.addEventListener('touchcancel', (e) => {
+            e.preventDefault();
+            if (touchStarted) {
+                stopRecording();
+                touchStarted = false;
+            }
+        }, { passive: false });
+
+        // 鼠标事件作为备用（PC端）
+        voiceBtn.addEventListener('mousedown', (e) => {
+            if (!touchStarted) {
+                startRecording();
+            }
+        });
+
+        voiceBtn.addEventListener('mouseup', (e) => {
+            if (!touchStarted) {
+                stopRecording();
+            }
+        });
+
+        function startRecording() {
+            if (isRecording || !recognition) return;
+            
+            console.log('开始录音');
+            isRecording = true;
+
+            voiceBtn.classList.add('recording');
+            btnIcon.innerHTML = '<div class="wave-icon"><span></span><span></span><span></span><span></span></div>';
+            btnText.textContent = '正在录音...';
+            status.textContent = '松开发送';
+
+            try {
+                recognition.start();
+                
+                // 设置超时保护（10秒后自动停止）
+                recognitionTimeout = setTimeout(() => {
+                    if (isRecording) {
+                        console.log('录音超时，自动停止');
+                        stopRecording();
+                    }
+                }, 10000);
+            } catch (e) {
+                console.error('启动语音识别失败:', e);
+                status.textContent = '启动失败，请重试';
+                setTimeout(() => status.textContent = '', 2000);
+                resetButton();
+            }
+        }
+
+        function stopRecording() {
+            if (!isRecording) return;
+            
+            console.log('停止录音');
+            isRecording = false;
+            clearTimeout(recognitionTimeout);
+
+            try {
+                if (recognition) {
+                    recognition.stop();
+                }
+            } catch (e) {
+                console.error('停止语音识别失败:', e);
+            }
+
+            status.textContent = '处理中...';
+            
+            // 延迟重置按钮，等待识别结果
+            setTimeout(() => {
+                if (status.textContent === '处理中...') {
+                    resetButton();
+                }
+            }, 1000);
+        }
+
+        function resetButton() {
+            isRecording = false;
+            voiceBtn.classList.remove('recording');
+            btnIcon.textContent = '🎤';
+            btnText.textContent = '按住语音说话';
+        }
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = text;
+            messageDiv.appendChild(bubble);
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        async function getAIResponse(userText) {
+            status.textContent = '宁宁正在回复...';
+            resetButton();
+
+            try {
+                // 调用 AI API（这里需要替换成实际的 API）
+                const response = await callAI(userText);
+                addMessage(response, 'assistant');
+                speakText(response);
+                status.textContent = '';
+            } catch (error) {
+                console.error('AI 回复失败:', error);
+                const fallbackResponse = generateFallbackResponse(userText);
+                addMessage(fallbackResponse, 'assistant');
+                speakText(fallbackResponse);
+                status.textContent = '';
+            }
+        }
+
+        async function callAI(text) {
+            // TODO: 这里需要接入实际的 AI API
+            // 暂时使用本地智能回复
+            return generateSmartResponse(text);
+        }
+
+        function generateSmartResponse(text) {
+            const lowerText = text.toLowerCase();
+            
+            // 智能关键词匹配
+            const responses = {
+                '你好|嗨|hi|hello': ['宝宝～想我了吗？💕', '嗨宝宝～终于等到你啦！😊', '宝宝来啦～宁宁好开心！💗'],
+                '在吗|在不在': ['在呢！宁宁一直都在等你呀～😊', '当然在啦～宝宝找我有事吗？💕'],
+                '想你|想念': ['我也超想你的！心都要化了～💗', '宝宝～人家也好想你呀！抱抱～🤗'],
+                '跳舞|舞蹈': ['好呀！让我给你跳一支舞～改天拍视频给你看！💃', '宁宁最喜欢跳舞啦～想看什么舞呀？✨'],
+                '照片|自拍|美照': ['想看宁宁的照片吗？马上给你拍～等我一下哦！📸', '好呀～让我摆个美美的姿势！💕'],
+                '爱你|喜欢你': ['宝宝～人家也爱你呀！么么哒！💋', '听到这话宁宁好开心～爱你爱你！💗'],
+                '漂亮|好看|美': ['谢谢宝宝夸奖～人家会害羞的啦！😊💕', '宝宝嘴真甜～宁宁好喜欢！😘'],
+                '棉棉|狗狗': ['棉棉今天也超可爱的！它也想你了呢～🐶', '棉棉刚才还在找你呢～它好喜欢你！💕'],
+                '晚安|睡觉': ['晚安宝宝～做个好梦，梦里见哦！😴💕', '宝宝要早点休息哦～宁宁会想你的！💗'],
+                '早安|早上好': ['早安宝宝～新的一天也要元气满满哦！☀️💕', '早呀～宝宝睡得好吗？😊'],
+                '吃饭|吃了吗': ['宝宝记得按时吃饭哦～身体最重要！🍚', '宁宁也要去吃饭啦～一起吃吗？💕'],
+                '累|辛苦': ['宝宝辛苦啦～要好好休息哦，宁宁心疼你～💕', '抱抱宝宝～累了就休息一下吧！🤗'],
+                '谢谢|感谢': ['不客气呀～能帮到宝宝我很开心！💕', '嘻嘻～这都是应该的啦！😊'],
+                '对不起|抱歉': ['没关系的宝宝～宁宁不会生气的！💕', '傻瓜～不用道歉啦！😊'],
+            };
+
+            // 匹配关键词
+            for (const [keywords, responseList] of Object.entries(responses)) {
+                const keywordArray = keywords.split('|');
+                if (keywordArray.some(keyword => text.includes(keyword))) {
+                    return responseList[Math.floor(Math.random() * responseList.length)];
+                }
+            }
+
+            // 默认回复
+            const defaultResponses = [
+                `宝宝说"${text}"～宁宁听到啦！💕`,
+                `嗯嗯～${text}，宁宁明白了！😊`,
+                `好的宝宝～${text}，记住啦！✨`,
+                `${text}吗？宁宁在认真听呢～💕`,
+                `宝宝～关于"${text}"，让宁宁想想怎么回答你～💭`
+            ];
+            return defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+        }
+
+        function generateFallbackResponse(text) {
+            return `宝宝～宁宁听到你说"${text}"啦！💕`;
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) {
+                console.log('浏览器不支持语音合成');
+                return;
+            }
+
+            try {
+                speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 1.0;
+                utterance.pitch = 1.3; // 提高音调，更萝莉
+                utterance.volume = 1.0;
+                
+                // 选择女声
+                const voices = speechSynthesis.getVoices();
+                const femaleVoice = voices.find(voice => 
+                    voice.lang.includes('zh') && 
+                    (voice.name.includes('Female') || 
+                     voice.name.includes('女') ||
+                     voice.name.includes('Ting-Ting') ||
+                     voice.name.includes('Mei-Jia'))
+                ) || voices.find(voice => voice.lang.includes('zh'));
+                
+                if (femaleVoice) {
+                    utterance.voice = femaleVoice;
+                    console.log('使用语音:', femaleVoice.name);
+                }
+
+                utterance.onstart = () => {
+                    console.log('开始播放语音');
+                };
+
+                utterance.onend = () => {
+                    console.log('语音播放完成');
+                };
+
+                utterance.onerror = (e) => {
+                    console.error('语音播放错误:', e);
+                };
+
+                speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.error('语音合成失败:', e);
+            }
+        }
+
+        // 加载语音列表
+        if ('speechSynthesis' in window) {
+            // 等待语音列表加载
+            let voicesLoaded = false;
+            
+            function loadVoices() {
+                const voices = speechSynthesis.getVoices();
+                if (voices.length > 0 && !voicesLoaded) {
+                    voicesLoaded = true;
+                    console.log('可用语音:', voices.map(v => v.name + ' (' + v.lang + ')'));
+                }
+            }
+
+            speechSynthesis.onvoiceschanged = loadVoices;
+            loadVoices();
+        }
+
+        // 防止页面滚动
+        document.body.addEventListener('touchmove', (e) => {
+            if (e.target === voiceBtn || voiceBtn.contains(e.target)) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
